@@ -1,9 +1,13 @@
 import { SEO } from "@/components/SEO";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Activity, Clock, TrendingUp, Brain } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Activity, Clock, TrendingUp, Brain, Search, Filter } from "lucide-react";
 import Link from "next/link";
+import { Navigation } from "@/components/Navigation";
 
 const medicalCases = [
   {
@@ -14,7 +18,8 @@ const medicalCases = [
     category: "Cardiology",
     hops: 2,
     duration: "15 min",
-    color: "red"
+    color: "red",
+    tags: ["Emergency", "Acute Care", "Diagnostics"]
   },
   {
     id: 2,
@@ -24,7 +29,8 @@ const medicalCases = [
     category: "Pediatrics",
     hops: 1,
     duration: "10 min",
-    color: "blue"
+    color: "blue",
+    tags: ["Pediatrics", "Infectious Disease"]
   },
   {
     id: 3,
@@ -34,7 +40,8 @@ const medicalCases = [
     category: "Neurology",
     hops: 4,
     duration: "25 min",
-    color: "purple"
+    color: "purple",
+    tags: ["Neurology", "Complex Diagnosis"]
   },
   {
     id: 4,
@@ -44,7 +51,8 @@ const medicalCases = [
     category: "Pulmonology",
     hops: 3,
     duration: "20 min",
-    color: "green"
+    color: "green",
+    tags: ["Pulmonology", "Post-operative"]
   },
   {
     id: 5,
@@ -54,7 +62,8 @@ const medicalCases = [
     category: "Surgery",
     hops: 2,
     duration: "12 min",
-    color: "orange"
+    color: "orange",
+    tags: ["Surgery", "Emergency"]
   },
   {
     id: 6,
@@ -64,7 +73,30 @@ const medicalCases = [
     category: "Rheumatology",
     hops: 4,
     duration: "30 min",
-    color: "indigo"
+    color: "indigo",
+    tags: ["Rheumatology", "Multi-system"]
+  },
+  {
+    id: 7,
+    title: "Diabetic Ketoacidosis",
+    description: "Type 1 diabetic with altered mental status and fruity breath odor",
+    difficulty: "Intermediate",
+    category: "Endocrinology",
+    hops: 2,
+    duration: "18 min",
+    color: "yellow",
+    tags: ["Endocrinology", "Emergency"]
+  },
+  {
+    id: 8,
+    title: "Septic Shock Management",
+    description: "Elderly patient with hypotension, fever, and suspected infection",
+    difficulty: "Advanced",
+    category: "Critical Care",
+    hops: 3,
+    duration: "22 min",
+    color: "red",
+    tags: ["Critical Care", "Emergency"]
   }
 ];
 
@@ -75,6 +107,21 @@ const difficultyColors = {
 };
 
 export default function CasesPage() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedDifficulty, setSelectedDifficulty] = useState<string>("all");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+
+  const filteredCases = medicalCases.filter((medCase) => {
+    const matchesSearch = medCase.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         medCase.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         medCase.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
+    const matchesDifficulty = selectedDifficulty === "all" || medCase.difficulty === selectedDifficulty;
+    const matchesCategory = selectedCategory === "all" || medCase.category === selectedCategory;
+    return matchesSearch && matchesDifficulty && matchesCategory;
+  });
+
+  const categories = ["all", ...Array.from(new Set(medicalCases.map(c => c.category)))];
+
   return (
     <>
       <SEO 
@@ -82,41 +129,85 @@ export default function CasesPage() {
         description="Practice with real-world medical cases. Multi-hop diagnostic reasoning inspired by DrZero framework."
       />
       
+      <Navigation />
+      
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
         <div className="container mx-auto px-4 py-8">
           {/* Header */}
           <div className="mb-8">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h1 className="text-4xl font-bold mb-2">Clinical Cases</h1>
-                <p className="text-gray-600">Practice diagnostic reasoning with multi-hop medical scenarios</p>
-              </div>
-              <Link href="/">
-                <Button variant="outline">Back to Home</Button>
-              </Link>
-            </div>
-            
-            <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200">
-              <CardContent className="pt-6">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <Brain className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg mb-2">DrZero Multi-Hop Reasoning</h3>
-                    <p className="text-sm text-gray-700">
-                      Each case requires multiple reasoning steps (hops) to reach the diagnosis. 
-                      The AI tracks your diagnostic process and provides feedback on your clinical reasoning chain.
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            <h1 className="text-4xl font-bold mb-2">Clinical Cases</h1>
+            <p className="text-gray-600">Practice diagnostic reasoning with multi-hop medical scenarios</p>
           </div>
 
+          {/* DrZero Info Card */}
+          <Card className="mb-8 bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200">
+            <CardContent className="pt-6">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Brain className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-lg mb-2">DrZero Multi-Hop Reasoning</h3>
+                  <p className="text-sm text-gray-700 mb-3">
+                    Each case requires multiple reasoning steps (hops) to reach the diagnosis. 
+                    The AI tracks your diagnostic process and provides feedback on your clinical reasoning chain.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant="secondary">1-hop: Direct diagnosis</Badge>
+                    <Badge variant="secondary">2-hop: Single intermediary step</Badge>
+                    <Badge variant="secondary">3-4 hop: Complex multi-step reasoning</Badge>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Filters */}
+          <Card className="mb-6">
+            <CardContent className="pt-6">
+              <div className="flex flex-col md:flex-row gap-4">
+                <div className="flex-1 relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                  <Input
+                    placeholder="Search cases, symptoms, or specialties..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+                <div className="flex gap-3">
+                  <Select value={selectedDifficulty} onValueChange={setSelectedDifficulty}>
+                    <SelectTrigger className="w-[180px]">
+                      <Filter className="w-4 h-4 mr-2" />
+                      <SelectValue placeholder="Difficulty" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Difficulties</SelectItem>
+                      <SelectItem value="Beginner">Beginner</SelectItem>
+                      <SelectItem value="Intermediate">Intermediate</SelectItem>
+                      <SelectItem value="Advanced">Advanced</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                    <SelectTrigger className="w-[180px]">
+                      <SelectValue placeholder="Category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map(cat => (
+                        <SelectItem key={cat} value={cat}>
+                          {cat === "all" ? "All Categories" : cat}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Cases Grid */}
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {medicalCases.map((medCase) => (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+            {filteredCases.map((medCase) => (
               <Card key={medCase.id} className="hover:shadow-lg transition-all duration-300 border-2 hover:border-blue-300">
                 <CardHeader>
                   <div className="flex items-start justify-between mb-3">
@@ -133,13 +224,22 @@ export default function CasesPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <Activity className={`w-4 h-4 text-${medCase.color}-600`} />
-                      <span>{medCase.category}</span>
+                    <div className="flex flex-wrap gap-2">
+                      {medCase.tags.map((tag, idx) => (
+                        <Badge key={idx} variant="secondary" className="text-xs">
+                          {tag}
+                        </Badge>
+                      ))}
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <Clock className="w-4 h-4" />
-                      <span>{medCase.duration}</span>
+                    <div className="flex items-center gap-4 text-sm text-gray-600">
+                      <div className="flex items-center gap-1">
+                        <Activity className={`w-4 h-4 text-${medCase.color}-600`} />
+                        <span>{medCase.category}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Clock className="w-4 h-4" />
+                        <span>{medCase.duration}</span>
+                      </div>
                     </div>
                     <Button className="w-full mt-4">
                       Start Case
@@ -149,6 +249,12 @@ export default function CasesPage() {
               </Card>
             ))}
           </div>
+
+          {filteredCases.length === 0 && (
+            <div className="text-center py-12">
+              <p className="text-gray-500">No cases match your filters. Try adjusting your search.</p>
+            </div>
+          )}
 
           {/* Info Section */}
           <div className="mt-12 grid md:grid-cols-3 gap-6">
