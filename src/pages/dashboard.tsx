@@ -19,7 +19,18 @@ import {
   AlertCircle
 } from "lucide-react";
 import Link from "next/link";
-import { medicalAPI, type UserProgress } from "@/lib/api";
+import { api } from "@/lib/api";
+
+interface UserProgress {
+  totalSessions: number;
+  averageScore: number;
+  casesCompleted: number;
+  currentLevel: string;
+  quizScores: number[];
+  strengths: string[];
+  weaknesses: string[];
+  topicsMastered: string[];
+}
 
 export default function DashboardPage() {
   const [progress, setProgress] = useState<UserProgress | null>(null);
@@ -32,8 +43,18 @@ export default function DashboardPage() {
   const loadProgress = async () => {
     setIsLoading(true);
     try {
-      const data = await medicalAPI.getUserProgress("demo-user");
-      setProgress(data);
+      // Mock data for now - would fetch from backend in production
+      const mockProgress: UserProgress = {
+        totalSessions: 12,
+        averageScore: 78,
+        casesCompleted: 8,
+        currentLevel: "Intermediate",
+        quizScores: [65, 72, 78, 85, 80, 88],
+        strengths: ["Cardiology", "General Medicine", "Patient Communication"],
+        weaknesses: ["Pharmacology Calculations", "Rare Diseases"],
+        topicsMastered: ["Hypertension Management", "Diabetes Care", "ECG Interpretation"]
+      };
+      setProgress(mockProgress);
     } catch (error) {
       console.error("Error loading progress:", error);
     } finally {
@@ -267,7 +288,7 @@ export default function DashboardPage() {
                     <Award className="w-5 h-5 text-green-600" />
                     Mastered Topics
                   </CardTitle>
-                  <CardDescription>Medical topics you've successfully learned</CardDescription>
+                  <CardDescription>Medical topics you&apos;ve successfully learned</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="grid md:grid-cols-2 gap-4">
@@ -284,7 +305,7 @@ export default function DashboardPage() {
                   </div>
                   <div className="mt-6 p-4 bg-green-50 rounded-lg border border-green-200">
                     <p className="text-sm text-gray-700">
-                      <strong>Great progress!</strong> You've mastered {progress.topicsMastered.length} topics. 
+                      <strong>Great progress!</strong> You&apos;ve mastered {progress.topicsMastered.length} topics. 
                       Keep learning to unlock more advanced content through the DrZero adaptive curriculum.
                     </p>
                   </div>

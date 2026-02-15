@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Brain, CheckCircle, XCircle, ArrowRight, RotateCcw, TrendingUp } from "lucide-react";
 import Link from "next/link";
-import { medicalAPI, type QuizQuestion } from "@/lib/api";
+import { api, type QuizQuestion } from "@/lib/api";
 
 export default function QuizPage() {
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
@@ -25,11 +25,7 @@ export default function QuizPage() {
   const loadQuiz = async () => {
     setIsLoading(true);
     try {
-      const quizQuestions = await medicalAPI.generateQuiz({
-        topic: "general",
-        difficulty,
-        count: 10
-      });
+      const quizQuestions = await api.getQuizQuestions({ difficulty });
       setQuestions(quizQuestions);
       setCurrentQuestion(0);
       setScore(0);
@@ -50,9 +46,9 @@ export default function QuizPage() {
   };
 
   const handleSubmit = () => {
-    if (!selectedAnswer) return;
+    if (!selectedAnswer || !questions[currentQuestion]) return;
     
-    const isCorrect = selectedAnswer === questions[currentQuestion].correctAnswer;
+    const isCorrect = selectedAnswer === questions[currentQuestion].correct_answer;
     if (isCorrect) {
       setScore(score + 1);
     }
@@ -97,7 +93,7 @@ export default function QuizPage() {
                 </div>
                 <CardTitle className="text-3xl">Quiz Complete!</CardTitle>
                 <CardDescription>
-                  Here's how you performed
+                  Here&apos;s how you performed
                 </CardDescription>
               </CardHeader>
               <CardContent className="pt-6 space-y-6">
@@ -202,9 +198,9 @@ export default function QuizPage() {
             <Card className="border-2 border-blue-200">
               <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50">
                 <CardTitle className="text-xl">{currentQ.question}</CardTitle>
-                {currentQ.context && (
+                {currentQ.hints && currentQ.hints.length > 0 && (
                   <CardDescription className="mt-3 p-4 bg-white rounded-lg border">
-                    <strong>Clinical Context:</strong> {currentQ.context}
+                    <strong>Hint:</strong> {currentQ.hints[0]}
                   </CardDescription>
                 )}
               </CardHeader>
@@ -212,7 +208,7 @@ export default function QuizPage() {
                 <div className="space-y-3 mb-6">
                   {currentQ.options.map((option, index) => {
                     const isSelected = selectedAnswer === option;
-                    const isCorrect = option === currentQ.correctAnswer;
+                    const isCorrect = option === currentQ.correct_answer;
                     const showCorrect = showResult && isCorrect;
                     const showIncorrect = showResult && isSelected && !isCorrect;
 
@@ -243,19 +239,19 @@ export default function QuizPage() {
 
                 {showResult && (
                   <div className={`p-4 rounded-lg mb-4 ${
-                    selectedAnswer === currentQ.correctAnswer
+                    selectedAnswer === currentQ.correct_answer
                       ? "bg-green-50 border-2 border-green-200"
                       : "bg-red-50 border-2 border-red-200"
                   }`}>
                     <div className="flex items-start gap-3">
-                      {selectedAnswer === currentQ.correctAnswer ? (
+                      {selectedAnswer === currentQ.correct_answer ? (
                         <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0 mt-1" />
                       ) : (
                         <XCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-1" />
                       )}
                       <div>
                         <p className="font-semibold mb-2">
-                          {selectedAnswer === currentQ.correctAnswer ? "Correct!" : "Incorrect"}
+                          {selectedAnswer === currentQ.correct_answer ? "Correct!" : "Incorrect"}
                         </p>
                         <p className="text-sm text-gray-700">{currentQ.explanation}</p>
                       </div>
@@ -299,7 +295,7 @@ export default function QuizPage() {
                   <p className="font-semibold text-indigo-900 mb-1">Adaptive Learning Active</p>
                   <p className="text-sm text-gray-600">
                     The system adjusts question difficulty based on your performance. 
-                    This ensures you're always learning at the optimal challenge level.
+                    This ensures you&apos;re always learning at the optimal challenge level.
                   </p>
                 </div>
               </div>

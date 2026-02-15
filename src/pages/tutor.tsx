@@ -7,11 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Brain, Send, Sparkles, BookOpen, Activity, TrendingUp, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { medicalAPI } from "@/lib/api";
+import { api } from "@/lib/api";
 import type { Message } from "@/lib/api";
 
+interface MessageWithTimestamp extends Message {
+  timestamp?: string;
+}
+
 export default function TutorPage() {
-  const [messages, setMessages] = useState<Message[]>([
+  const [messages, setMessages] = useState<MessageWithTimestamp[]>([
     {
       role: "assistant",
       content: "Hello! I'm your AI medical tutor powered by the DrZero self-evolving framework. I use multi-hop reasoning to help you master complex medical concepts.\n\nI can help you with:\n📚 Medical concepts and pathophysiology\n🏥 Clinical case analysis\n💊 Pharmacology and treatment\n🧬 Diagnostic reasoning\n📝 USMLE-style questions\n\nWhat would you like to learn about today?",
@@ -40,7 +44,7 @@ export default function TutorPage() {
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
 
-    const userMessage: Message = { 
+    const userMessage: MessageWithTimestamp = { 
       role: "user", 
       content: input,
       timestamp: new Date().toISOString()
@@ -52,11 +56,11 @@ export default function TutorPage() {
 
     try {
       // Call the medical API
-      const response = await medicalAPI.sendMessage(input, messages);
+      const response = await api.chatWithTutor(messages.filter(m => !m.timestamp).map(m => ({ role: m.role, content: m.content })));
       
-      const aiResponse: Message = {
+      const aiResponse: MessageWithTimestamp = {
         role: "assistant",
-        content: response,
+        content: response.response,
         timestamp: new Date().toISOString()
       };
       
@@ -69,7 +73,7 @@ export default function TutorPage() {
       }));
     } catch (error) {
       console.error("Error sending message:", error);
-      const errorMessage: Message = {
+      const errorMessage: MessageWithTimestamp = {
         role: "assistant",
         content: "I apologize, but I encountered an error. Please try again.",
         timestamp: new Date().toISOString()
@@ -157,9 +161,11 @@ export default function TutorPage() {
                           </div>
                         )}
                         <p className="whitespace-pre-wrap text-sm leading-relaxed">{msg.content}</p>
-                        <span className="text-xs opacity-70 mt-2 block">
-                          {new Date(msg.timestamp || "").toLocaleTimeString()}
-                        </span>
+                        {msg.timestamp && (
+                          <span className="text-xs opacity-70 mt-2 block">
+                            {new Date(msg.timestamp).toLocaleTimeString()}
+                          </span>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -180,7 +186,7 @@ export default function TutorPage() {
                     <Input
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
-                      onKeyPress={handleKeyPress}
+                      onKeyDown={handleKeyPress}
                       placeholder="Ask about medical concepts, request cases, or take a quiz..."
                       className="flex-1"
                       disabled={isLoading}
