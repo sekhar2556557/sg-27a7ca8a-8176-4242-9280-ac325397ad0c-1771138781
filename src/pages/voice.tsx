@@ -170,7 +170,6 @@ export default function VoicePage() {
                     <AICharacter 
                       emotion={emotion} 
                       isSpeaking={isSpeaking}
-                      size="lg"
                     />
                     
                     <Badge variant={isConnected ? "default" : "secondary"} className="text-sm">
