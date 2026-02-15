@@ -1,4 +1,5 @@
 import { SEO } from "@/components/SEO";
+import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Brain, BookOpen, Activity, Target, TrendingUp, MessageSquare, Sparkles, GraduationCap, Search } from "lucide-react";
@@ -11,6 +12,8 @@ export default function Home() {
         title="MedAI Tutor - AI-Powered Medical Education for Students"
         description="Master medical concepts with self-evolving AI tutor inspired by DrZero. Multi-hop reasoning, case-based learning, and personalized study paths."
       />
+      
+      <Navigation />
       
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
         {/* Hero Section */}
