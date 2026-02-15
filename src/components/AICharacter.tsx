@@ -2,57 +2,31 @@ import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Volume2, VolumeX, Mic, MicOff } from "lucide-react";
 
-interface AICharacterProps {
+export interface AICharacterProps {
   message?: string;
+  emotion?: "neutral" | "happy" | "thinking" | "encouraging" | "explaining" | "concerned";
+  isSpeaking?: boolean;
+  onSpeechComplete?: () => void;
   onVoiceInput?: (text: string) => void;
-  emotion?: "neutral" | "happy" | "thinking" | "encouraging" | "explaining";
 }
 
-export function AICharacter({ message, onVoiceInput, emotion = "neutral" }: AICharacterProps) {
-  const [isSpeaking, setIsSpeaking] = useState(false);
+export function AICharacter({ 
+  message, 
+  emotion = "neutral", 
+  isSpeaking: externalIsSpeaking,
+  onSpeechComplete 
+}: AICharacterProps) {
+  const [internalIsSpeaking, setInternalIsSpeaking] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [isListening, setIsListening] = useState(false);
-  const [transcript, setTranscript] = useState("");
   const [lipSyncPhase, setLipSyncPhase] = useState(0);
   const [blinkState, setBlinkState] = useState(false);
   const [headTilt, setHeadTilt] = useState(0);
   
   const speechSynthesisRef = useRef<SpeechSynthesisUtterance | null>(null);
-  const recognitionRef = useRef<any>(null);
   const lipSyncIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const blinkIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Initialize speech recognition
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'webkitSpeechRecognition' in window) {
-      const SpeechRecognition = (window as any).webkitSpeechRecognition;
-      recognitionRef.current = new SpeechRecognition();
-      recognitionRef.current.continuous = true;
-      recognitionRef.current.interimResults = true;
-
-      recognitionRef.current.onresult = (event: any) => {
-        const current = event.resultIndex;
-        const transcriptText = event.results[current][0].transcript;
-        setTranscript(transcriptText);
-
-        if (event.results[current].isFinal) {
-          onVoiceInput?.(transcriptText);
-          setTranscript("");
-        }
-      };
-
-      recognitionRef.current.onerror = (event: any) => {
-        console.error("Speech recognition error:", event.error);
-        setIsListening(false);
-      };
-    }
-
-    return () => {
-      if (recognitionRef.current) {
-        recognitionRef.current.stop();
-      }
-    };
-  }, [onVoiceInput]);
+  const isSpeaking = externalIsSpeaking || internalIsSpeaking;
 
   // Natural blinking animation
   useEffect(() => {
@@ -86,13 +60,17 @@ export function AICharacter({ message, onVoiceInput, emotion = "neutral" }: AICh
 
   // Speak message with lip sync
   useEffect(() => {
-    if (message && voiceEnabled) {
+    if (message && voiceEnabled && externalIsSpeaking) {
       speakMessage(message);
+    } else if (!externalIsSpeaking) {
+      window.speechSynthesis.cancel();
+      stopLipSync();
+      setInternalIsSpeaking(false);
     }
-  }, [message, voiceEnabled]);
+  }, [message, voiceEnabled, externalIsSpeaking]);
 
   const speakMessage = (text: string) => {
-    if ('speechSynthesis' in window) {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       // Cancel any ongoing speech
       window.speechSynthesis.cancel();
 
@@ -114,17 +92,18 @@ export function AICharacter({ message, onVoiceInput, emotion = "neutral" }: AICh
       }
 
       utterance.rate = 0.95;
-      utterance.pitch = 1.2;
+      utterance.pitch = 1.1;
       utterance.volume = 1.0;
 
       utterance.onstart = () => {
-        setIsSpeaking(true);
+        setInternalIsSpeaking(true);
         startLipSync();
       };
 
       utterance.onend = () => {
-        setIsSpeaking(false);
+        setInternalIsSpeaking(false);
         stopLipSync();
+        onSpeechComplete?.();
       };
 
       speechSynthesisRef.current = utterance;
@@ -149,19 +128,9 @@ export function AICharacter({ message, onVoiceInput, emotion = "neutral" }: AICh
     if (isSpeaking) {
       window.speechSynthesis.cancel();
       stopLipSync();
-      setIsSpeaking(false);
+      setInternalIsSpeaking(false);
     }
     setVoiceEnabled(!voiceEnabled);
-  };
-
-  const toggleListening = () => {
-    if (isListening) {
-      recognitionRef.current?.stop();
-      setIsListening(false);
-    } else {
-      recognitionRef.current?.start();
-      setIsListening(true);
-    }
   };
 
   // Get mouth shape based on lip sync phase
@@ -197,6 +166,8 @@ export function AICharacter({ message, onVoiceInput, emotion = "neutral" }: AICh
         return { leftY: 33, rightY: 35, height: 6 };
       case "encouraging":
         return { leftY: 33, rightY: 33, height: 9 };
+      case "concerned":
+        return { leftY: 32, rightY: 32, height: 7 };
       default:
         return { leftY: 34, rightY: 34, height: 7 };
     }
@@ -286,14 +257,14 @@ export function AICharacter({ message, onVoiceInput, emotion = "neutral" }: AICh
 
           {/* Eyebrows */}
           <path
-            d={emotion === "thinking" ? "M 35 32 Q 38 30 42 31" : "M 35 32 Q 38 31 42 32"}
+            d={emotion === "thinking" ? "M 35 32 Q 38 30 42 31" : emotion === "concerned" ? "M 35 30 Q 38 29 42 30" : "M 35 32 Q 38 31 42 32"}
             stroke="#3D2817"
             strokeWidth="2"
             fill="none"
             strokeLinecap="round"
           />
           <path
-            d={emotion === "thinking" ? "M 58 31 Q 62 30 65 32" : "M 58 32 Q 62 31 65 32"}
+            d={emotion === "thinking" ? "M 58 31 Q 62 30 65 32" : emotion === "concerned" ? "M 58 30 Q 62 29 65 30" : "M 58 32 Q 62 31 65 32"}
             stroke="#3D2817"
             strokeWidth="2"
             fill="none"
@@ -349,8 +320,8 @@ export function AICharacter({ message, onVoiceInput, emotion = "neutral" }: AICh
             </>
           )}
 
-          {/* Cheek blush when encouraging */}
-          {emotion === "encouraging" && (
+          {/* Cheek blush when encouraging or happy */}
+          {(emotion === "encouraging" || emotion === "happy") && (
             <>
               <ellipse cx="33" cy="52" rx="6" ry="4" fill="#FFB3BA" opacity="0.3" />
               <ellipse cx="67" cy="52" rx="6" ry="4" fill="#FFB3BA" opacity="0.3" />
@@ -385,24 +356,82 @@ export function AICharacter({ message, onVoiceInput, emotion = "neutral" }: AICh
           {voiceEnabled ? <Volume2 className="h-4 w-4 mr-1" /> : <VolumeX className="h-4 w-4 mr-1" />}
           {voiceEnabled ? "Voice On" : "Voice Off"}
         </Button>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={toggleListening}
-          className={isListening ? "bg-red-50 dark:bg-red-950 animate-pulse" : ""}
-        >
-          {isListening ? <Mic className="h-4 w-4 mr-1" /> : <MicOff className="h-4 w-4 mr-1" />}
-          {isListening ? "Listening..." : "Enable Voice"}
-        </Button>
       </div>
+    </div>
+  );
+}
 
-      {/* Transcript display */}
-      {transcript && (
-        <span className="text-sm text-gray-600 dark:text-gray-400 italic">
-          {transcript}
-        </span>
-      )}
+// Separate component for Voice Input handling
+export function VoiceInput({ onTranscript, isActive }: { onTranscript: (text: string) => void, isActive: boolean }) {
+  const recognitionRef = useRef<any>(null);
+  const [isListening, setIsListening] = useState(false);
+  const [interimTranscript, setInterimTranscript] = useState("");
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'webkitSpeechRecognition' in window) {
+      const SpeechRecognition = (window as any).webkitSpeechRecognition;
+      recognitionRef.current = new SpeechRecognition();
+      recognitionRef.current.continuous = true;
+      recognitionRef.current.interimResults = true;
+
+      recognitionRef.current.onresult = (event: any) => {
+        const current = event.resultIndex;
+        const transcriptText = event.results[current][0].transcript;
+        
+        if (event.results[current].isFinal) {
+          onTranscript(transcriptText);
+          setInterimTranscript("");
+        } else {
+          setInterimTranscript(transcriptText);
+        }
+      };
+
+      recognitionRef.current.onerror = (event: any) => {
+        console.error("Speech recognition error:", event.error);
+        setIsListening(false);
+      };
+
+      recognitionRef.current.onend = () => {
+        // Auto-restart if should be active
+        if (isActive && !isListening) {
+          try {
+            recognitionRef.current.start();
+          } catch (e) {
+            // Ignore if already started
+          }
+        } else {
+          setIsListening(false);
+        }
+      };
+    }
+
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+    };
+  }, [onTranscript]);
+
+  useEffect(() => {
+    if (isActive) {
+      try {
+        recognitionRef.current?.start();
+        setIsListening(true);
+      } catch (e) {
+        // Already started
+      }
+    } else {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+    }
+  }, [isActive]);
+
+  if (!isActive) return null;
+
+  return (
+    <div className="flex items-center gap-2 text-sm text-blue-600 animate-pulse">
+      <Mic className="h-4 w-4" />
+      <span>Listening... {interimTranscript}</span>
     </div>
   );
 }
