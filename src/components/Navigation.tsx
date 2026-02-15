@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Brain, BookOpen, Activity, TrendingUp, Home } from "lucide-react";
+import { Brain, BookOpen, Activity, TrendingUp, Home, Mic } from "lucide-react";
 
 export function Navigation() {
   return (
@@ -17,6 +17,12 @@ export function Navigation() {
               <Button variant="ghost" size="sm">
                 <Home className="w-4 h-4 mr-2" />
                 Home
+              </Button>
+            </Link>
+            <Link href="/training">
+              <Button variant="ghost" size="sm" className="text-blue-600 font-medium">
+                <Mic className="w-4 h-4 mr-2" />
+                Adaptive Training
               </Button>
             </Link>
             <Link href="/tutor">
