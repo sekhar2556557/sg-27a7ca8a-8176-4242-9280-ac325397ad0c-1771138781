@@ -25,7 +25,7 @@ export default function QuizPage() {
   const loadQuiz = async () => {
     setIsLoading(true);
     try {
-      const quizQuestions = await api.getQuizQuestions({ difficulty });
+      const quizQuestions = await api.getQuizQuestions(undefined, difficulty);
       setQuestions(quizQuestions);
       setCurrentQuestion(0);
       setScore(0);
@@ -48,7 +48,7 @@ export default function QuizPage() {
   const handleSubmit = () => {
     if (!selectedAnswer || !questions[currentQuestion]) return;
     
-    const isCorrect = selectedAnswer === questions[currentQuestion].correct_answer;
+    const isCorrect = selectedAnswer === questions[currentQuestion].correctAnswer;
     if (isCorrect) {
       setScore(score + 1);
     }
@@ -198,17 +198,12 @@ export default function QuizPage() {
             <Card className="border-2 border-blue-200">
               <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50">
                 <CardTitle className="text-xl">{currentQ.question}</CardTitle>
-                {currentQ.hints && currentQ.hints.length > 0 && (
-                  <CardDescription className="mt-3 p-4 bg-white rounded-lg border">
-                    <strong>Hint:</strong> {currentQ.hints[0]}
-                  </CardDescription>
-                )}
               </CardHeader>
               <CardContent className="pt-6">
                 <div className="space-y-3 mb-6">
                   {currentQ.options.map((option, index) => {
                     const isSelected = selectedAnswer === option;
-                    const isCorrect = option === currentQ.correct_answer;
+                    const isCorrect = option === currentQ.correctAnswer;
                     const showCorrect = showResult && isCorrect;
                     const showIncorrect = showResult && isSelected && !isCorrect;
 
@@ -239,19 +234,19 @@ export default function QuizPage() {
 
                 {showResult && (
                   <div className={`p-4 rounded-lg mb-4 ${
-                    selectedAnswer === currentQ.correct_answer
+                    selectedAnswer === currentQ.correctAnswer
                       ? "bg-green-50 border-2 border-green-200"
                       : "bg-red-50 border-2 border-red-200"
                   }`}>
                     <div className="flex items-start gap-3">
-                      {selectedAnswer === currentQ.correct_answer ? (
+                      {selectedAnswer === currentQ.correctAnswer ? (
                         <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0 mt-1" />
                       ) : (
                         <XCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-1" />
                       )}
                       <div>
                         <p className="font-semibold mb-2">
-                          {selectedAnswer === currentQ.correct_answer ? "Correct!" : "Incorrect"}
+                          {selectedAnswer === currentQ.correctAnswer ? "Correct!" : "Incorrect"}
                         </p>
                         <p className="text-sm text-gray-700">{currentQ.explanation}</p>
                       </div>
