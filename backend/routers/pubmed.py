@@ -1,9 +1,29 @@
 from fastapi import APIRouter, Depends, HTTPException
 from typing import List
 import httpx
-import xml.et
-...
-y cache first
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta
+from sqlalchemy.orm import Session
+from sqlalchemy import func
+from database import get_db
+from models import PubMedCache, User
+from schemas import PubMedSearchRequest, PubMedSearchResponse, PubMedArticle
+from routers.auth import get_current_user
+from config import settings
+
+router = APIRouter()
+
+@router.post("/search", response_model=PubMedSearchResponse)
+async def search_pubmed(
+    request: PubMedSearchRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Search PubMed for medical literature
+    Returns relevant articles with metadata
+    """
+    # Check cache first
     cached = db.query(PubMedCache).filter(
         PubMedCache.query == request.query,
         PubMedCache.expires_at > datetime.utcnow()
@@ -104,7 +124,7 @@ y cache first
         # Cache results
         cache_entry = PubMedCache(
             query=request.query,
-            results=[article.dict() for article in articles],
+            results=[article for article in articles],
             expires_at=datetime.utcnow() + timedelta(hours=24)
         )
         db.add(cache_entry)

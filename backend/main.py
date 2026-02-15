@@ -3,7 +3,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import uvicorn
-from routers import auth, tutor, cases, quiz, training, pubmed, rl_training
+from routers import auth, tutor, pubmed, rl_training
 from database import engine, Base
 from config import settings
 
@@ -36,9 +36,6 @@ app.add_middleware(
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(tutor.router, prefix="/api/tutor", tags=["AI Tutor"])
-app.include_router(cases.router, prefix="/api/cases", tags=["Clinical Cases"])
-app.include_router(quiz.router, prefix="/api/quiz", tags=["Quiz System"])
-app.include_router(training.router, prefix="/api/training", tags=["DrZero Training"])
 app.include_router(pubmed.router, prefix="/api/pubmed", tags=["PubMed Integration"])
 app.include_router(rl_training.router, prefix="/api/rl", tags=["RL Training"])
 
