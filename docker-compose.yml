@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  # Backend FastAPI Server
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: medai-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:///./data/medai_tutor.db
+      - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-in-production}
+      - KIMI_API_KEY=${KIMI_API_KEY:-your-kimi-api-key}
+      - ACCESS_TOKEN_EXPIRE_MINUTES=30
+      - REFRESH_TOKEN_EXPIRE_MINUTES=10080
+      - RL_LEARNING_RATE=0.001
+      - RL_GAMMA=0.99
+      - RL_EPSILON=0.1
+      - RL_BATCH_SIZE=32
+    volumes:
+      - ./backend/data:/app/data
+    networks:
+      - medai-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Frontend Next.js
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: medai-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NEXT_PUBLIC_SITE_URL=http://localhost:3000
+    depends_on:
+      - backend
+    networks:
+      - medai-network
+    restart: unless-stopped
+
+networks:
+  medai-network:
+    driver: bridge
