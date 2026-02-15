@@ -6,9 +6,29 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Upload, Image as ImageIcon, Activity, Scan, AlertCircle, CheckCircle } from "lucide-react";
-import { api, ImageAnalysisResponse } from "@/lib/api";
+import { Upload, Image as ImageIcon, Activity, Scan, AlertCircle, CheckCircle, XCircle } from "lucide-react";
+import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+
+interface Finding {
+  finding: string;
+  location?: string;
+  severity?: "low" | "medium" | "high";
+  confidence: number;
+  description?: string;
+  recommendation?: string;
+}
+
+interface ImageAnalysisResponse {
+  findings: Finding[];
+  differentialDiagnosis: string[];
+  clinicalCorrelation: string;
+  recommendations: string[];
+  summary: string;
+  related_conditions?: string[];
+  uncertainty?: string;
+  analysis?: string;
+}
 
 export default function MultiModalPage() {
   const { toast } = useToast();
@@ -69,6 +89,15 @@ export default function MultiModalPage() {
     }
   };
 
+  const getSeverityColor = (severity?: string) => {
+    switch (severity) {
+      case "high": return "bg-red-500";
+      case "medium": return "bg-yellow-500";
+      case "low": return "bg-green-500";
+      default: return "bg-blue-500";
+    }
+  };
+
   const getSeverityBadge = (severity?: string) => {
     switch (severity) {
       case "high": return <Badge variant="destructive">High</Badge>;
@@ -120,9 +149,7 @@ export default function MultiModalPage() {
 
                   <div
                     onClick={() => fileInputRef.current?.click()}
-                    className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-                      selectedImage ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
-                    }`}
+                    className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${selectedImage ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"}`}
                   >
                     {selectedImage ? (
                       <div className="relative">
@@ -169,11 +196,7 @@ export default function MultiModalPage() {
                     onChange={(e) => setQuestion(e.target.value)}
                   />
 
-                  <Button
-                    onClick={handleAnalyze}
-                    disabled={!imageFile || isAnalyzing}
-                    className="w-full"
-                  >
+                  <Button onClick={handleAnalyze} disabled={!imageFile || isAnalyzing} className="w-full">
                     {isAnalyzing ? (
                       <>
                         <Activity className="mr-2 h-4 w-4 animate-spin" />
@@ -193,12 +216,12 @@ export default function MultiModalPage() {
                 <Card>
                   <CardHeader>
                     <CardTitle>Analysis Results</CardTitle>
-                    <CardDescription>{analysis.uncertainty}</CardDescription>
+                    <CardDescription>{analysis.uncertainty || analysis.summary}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div>
                       <h4 className="font-semibold mb-2">AI Interpretation</h4>
-                      <p className="text-muted-foreground">{analysis.analysis}</p>
+                      <p className="text-muted-foreground">{analysis.analysis || analysis.clinicalCorrelation}</p>
                     </div>
 
                     <div>
@@ -207,7 +230,7 @@ export default function MultiModalPage() {
                         {analysis.findings.map((finding, index) => (
                           <div key={index} className="border rounded-lg p-3">
                             <div className="flex items-center justify-between mb-1">
-                              <span className="font-medium">{finding.description}</span>
+                              <span className="font-medium">{finding.description || finding.finding}</span>
                               {getSeverityBadge(finding.severity)}
                             </div>
                             <Progress value={finding.confidence * 100} className="h-2" />
@@ -228,7 +251,7 @@ export default function MultiModalPage() {
                     <div>
                       <h4 className="font-semibold mb-2">Recommendations</h4>
                       <ul className="space-y-1">
-                        {analysis.recommendations.map((rec, index) => (
+                        {(analysis.recommendations || analysis.differentialDiagnosis).map((rec, index) => (
                           <li key={index} className="flex items-center gap-2 text-sm">
                             <CheckCircle className="h-4 w-4 text-green-500" />
                             {rec}
@@ -237,14 +260,16 @@ export default function MultiModalPage() {
                       </ul>
                     </div>
 
-                    <div>
-                      <h4 className="font-semibold mb-2">Related Conditions</h4>
-                      <div className="flex flex-wrap gap-2">
-                        {analysis.related_conditions.map((condition, index) => (
-                          <Badge key={index} variant="outline">{condition}</Badge>
-                        ))}
+                    {analysis.related_conditions && (
+                      <div>
+                        <h4 className="font-semibold mb-2">Related Conditions</h4>
+                        <div className="flex flex-wrap gap-2">
+                          {analysis.related_conditions.map((condition, index) => (
+                            <Badge key={index} variant="outline">{condition}</Badge>
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </CardContent>
                 </Card>
               )}
