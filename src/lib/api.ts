@@ -23,6 +23,8 @@ export interface MedicalCase {
   images?: string[];
   correctDiagnosis: string;
   explanation?: string;
+  tags?: string[];
+  color?: string;
 }
 
 export interface StudySession {
@@ -43,6 +45,19 @@ export interface UserProgress {
   strengths: string[];
   weaknesses: string[];
   averageScore: number;
+  quizScores: number[];
+  casesCompleted: number;
+}
+
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctAnswer: string;
+  explanation: string;
+  context?: string;
+  difficulty: "beginner" | "intermediate" | "advanced";
+  topic: string;
 }
 
 // Simulated API calls - Replace with actual backend endpoints
@@ -51,9 +66,6 @@ export const medicalAPI = {
   async sendMessage(message: string, conversationHistory: Message[]): Promise<string> {
     // Simulate API delay
     await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    // This would call your actual AI backend
-    // Example: const response = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ message, history: conversationHistory }) });
     
     return generateMedicalResponse(message, conversationHistory);
   },
@@ -90,11 +102,38 @@ export const medicalAPI = {
       currentLevel: "Intermediate",
       strengths: ["Diagnostic reasoning", "Pathophysiology"],
       weaknesses: ["Pharmacology", "Neurology"],
-      averageScore: 78
+      averageScore: 78,
+      quizScores: [85, 92, 78, 88, 95],
+      casesCompleted: 12
     };
   },
 
-  // Generate adaptive questions based on user performance
+  // Generate adaptive quiz
+  async generateQuiz(params: { topic: string; difficulty: string; count: number }): Promise<QuizQuestion[]> {
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    const questions: QuizQuestion[] = [];
+    for (let i = 0; i < params.count; i++) {
+      questions.push({
+        id: `q-${i}`,
+        question: `Sample medical question ${i + 1} regarding ${params.topic}`,
+        options: [
+          "Option A: Most likely diagnosis",
+          "Option B: Differential diagnosis 1",
+          "Option C: Differential diagnosis 2",
+          "Option D: Incorrect distractor"
+        ],
+        correctAnswer: "Option A: Most likely diagnosis",
+        explanation: "This is the correct answer because of the specific clinical presentation matches the pathophysiology.",
+        difficulty: params.difficulty as "beginner" | "intermediate" | "advanced",
+        topic: params.topic,
+        context: i % 3 === 0 ? "A 45-year-old patient presents with symptoms..." : undefined
+      });
+    }
+    return questions;
+  },
+
+  // Generate adaptive questions based on user performance (DrZero style)
   async generateQuestion(topic: string, difficulty: string, userHistory: any): Promise<{
     question: string;
     options: string[];
@@ -123,7 +162,6 @@ export const medicalAPI = {
 function generateMedicalResponse(message: string, history: Message[]): string {
   const lowerMessage = message.toLowerCase();
   
-  // Detect medical topics
   if (lowerMessage.includes("heart") || lowerMessage.includes("cardiac") || lowerMessage.includes("cardiovascular")) {
     return "The cardiovascular system is fascinating! Let me explain the key concepts:\n\n**Heart Failure Pathophysiology:**\nHeart failure occurs when the heart cannot pump sufficient blood to meet the body's needs. This can result from:\n\n1. **Systolic dysfunction**: Reduced contractility (EF < 40%)\n2. **Diastolic dysfunction**: Impaired relaxation and filling\n\nKey compensatory mechanisms include:\n- Sympathetic activation\n- RAAS activation\n- Ventricular remodeling\n\nWould you like me to elaborate on any specific aspect?";
   }
@@ -140,7 +178,6 @@ function generateMedicalResponse(message: string, history: Message[]): string {
     return "I'd be happy to explain that concept in detail!\n\nLet me break it down using the DrZero multi-hop reasoning approach:\n\n**Step 1: Foundation**\nFirst, let's establish the basic mechanism...\n\n**Step 2: Clinical Correlation**\nNow, let's see how this manifests clinically...\n\n**Step 3: Diagnostic Approach**\nHere's how we diagnose this condition...\n\n**Step 4: Treatment**\nFinally, let's discuss management strategies...\n\nWhich step would you like me to elaborate on?";
   }
   
-  // Default response
   return "I'm your AI medical tutor powered by the DrZero self-evolving framework. I can help you with:\n\n📚 **Medical Concepts**: Pathophysiology, pharmacology, clinical medicine\n🏥 **Clinical Cases**: Practice with real-world scenarios\n📝 **Exam Prep**: USMLE-style questions with detailed explanations\n🧠 **Diagnostic Reasoning**: Multi-hop clinical thinking\n\nWhat would you like to learn about today? You can ask me about specific topics, request practice cases, or take quizzes to test your knowledge.";
 }
 
@@ -161,7 +198,9 @@ function getMedicalCases(filters?: { difficulty?: string; category?: string }): 
         chiefComplaint: "Crushing chest pain radiating to left arm"
       },
       correctDiagnosis: "Anterior STEMI",
-      explanation: "ST elevation in V1-V4 indicates anterior wall MI due to LAD occlusion"
+      explanation: "ST elevation in V1-V4 indicates anterior wall MI due to LAD occlusion",
+      tags: ["Cardiology", "Emergency"],
+      color: "red"
     },
     {
       id: "case-002",
@@ -177,7 +216,9 @@ function getMedicalCases(filters?: { difficulty?: string; category?: string }): 
         chiefComplaint: "High fever and irritability"
       },
       correctDiagnosis: "Bacterial meningitis",
-      explanation: "CSF analysis showing elevated WBC, low glucose, and high protein confirms bacterial meningitis"
+      explanation: "CSF analysis showing elevated WBC, low glucose, and high protein confirms bacterial meningitis",
+      tags: ["Pediatrics", "Infectious Disease"],
+      color: "blue"
     },
     {
       id: "case-003",
@@ -193,7 +234,9 @@ function getMedicalCases(filters?: { difficulty?: string; category?: string }): 
         chiefComplaint: "Excessive thirst and urination"
       },
       correctDiagnosis: "DKA",
-      explanation: "Hyperglycemia, metabolic acidosis, and ketonuria/ketonemia confirm DKA"
+      explanation: "Hyperglycemia, metabolic acidosis, and ketonuria/ketonemia confirm DKA",
+      tags: ["Endocrinology", "Emergency"],
+      color: "yellow"
     },
     {
       id: "case-004",
@@ -209,7 +252,9 @@ function getMedicalCases(filters?: { difficulty?: string; category?: string }): 
         chiefComplaint: "Right lower quadrant abdominal pain"
       },
       correctDiagnosis: "Acute appendicitis",
-      explanation: "Classic presentation with migration of pain to RLQ and positive McBurney's point"
+      explanation: "Classic presentation with migration of pain to RLQ and positive McBurney's point",
+      tags: ["Surgery", "Abdominal Pain"],
+      color: "green"
     },
     {
       id: "case-005",
@@ -225,7 +270,9 @@ function getMedicalCases(filters?: { difficulty?: string; category?: string }): 
         chiefComplaint: "Sudden weakness and slurred speech"
       },
       correctDiagnosis: "Acute ischemic stroke (left MCA territory)",
-      explanation: "Right hemiparesis and aphasia suggest left hemisphere involvement, likely MCA stroke"
+      explanation: "Right hemiparesis and aphasia suggest left hemisphere involvement, likely MCA stroke",
+      tags: ["Neurology", "Stroke"],
+      color: "purple"
     }
   ];
 
