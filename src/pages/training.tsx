@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { AICharacter, VoiceInput } from "@/components/AICharacter";
-import { DrZeroEngine, createDrZeroEngine } from "@/lib/drZeroEngine";
-import { Brain, TrendingUp, Target, CheckCircle2, XCircle, AlertCircle, ArrowRight, Lightbulb } from "lucide-react";
+import { DrZeroEngine, createDrZeroEngine, Question, DrZeroRecommendation } from "@/lib/drZeroEngine";
+import { Brain, TrendingUp, Target, CheckCircle2, XCircle, Lightbulb, ArrowRight, Mic } from "lucide-react";
 
 interface TrainingQuestion {
   id: string;
@@ -19,12 +19,6 @@ interface TrainingQuestion {
   correctAnswer: string;
   explanation: string;
   hints: string[];
-}
-
-interface StudentResponse {
-  answer: string;
-  confidence: number;
-  timeSpent: number;
 }
 
 export default function Training() {
@@ -51,6 +45,7 @@ export default function Training() {
   const [currentHintIndex, setCurrentHintIndex] = useState(0);
   const [startTime, setStartTime] = useState<number>(Date.now());
   const [voiceInputEnabled, setVoiceInputEnabled] = useState(false);
+  const [currentRecommendation, setCurrentRecommendation] = useState<DrZeroRecommendation | null>(null);
 
   // Generate initial question using DrZero proposer
   useEffect(() => {
@@ -66,18 +61,23 @@ export default function Training() {
     setStartTime(Date.now());
 
     // Use DrZero engine to propose next question
-    const state = drZeroEngine.getState();
-    const difficulty = drZeroEngine.proposeDifficulty();
+    const recommendation = drZeroEngine.proposeDifficulty();
+    setCurrentRecommendation(recommendation);
     
     // Generate question based on proposer logic
-    const question = generateProposerQuestion(difficulty, state.masteredTopics);
+    const state = drZeroEngine.getState();
+    const masteredTopics = Object.keys(state.masteryByHop).filter(
+      hop => state.masteryByHop[parseInt(hop)] > 0.7
+    );
+    
+    const question = generateProposerQuestion(recommendation.difficulty, masteredTopics);
     setCurrentQuestion(question);
 
     // Update character
-    setCharacterEmotion("encouraging");
-    const difficultyText = difficulty === "beginner" ? "an introductory" : 
-                          difficulty === "intermediate" ? "a moderate" : "a challenging";
-    setCharacterMessage(`Great! Let's work on ${difficultyText} question with ${question.hops}-hop reasoning. Take your time and think through each step.`);
+    setCharacterEmotion(recommendation.emotion);
+    const difficultyText = recommendation.difficulty === "beginner" ? "an introductory" : 
+                          recommendation.difficulty === "intermediate" ? "a moderate" : "a challenging";
+    setCharacterMessage(`${recommendation.message} Let's work on ${difficultyText} question with ${question.hops}-hop reasoning. Take your time and think through each step.`);
     setIsSpeaking(true);
   };
 
@@ -180,13 +180,23 @@ export default function Training() {
     setTimeout(() => {
       const isCorrect = evaluateAnswer(studentAnswer, currentQuestion.correctAnswer);
       
+      // Create Question object for DrZero engine
+      const questionForEngine: Question = {
+        id: currentQuestion.id,
+        question: currentQuestion.question,
+        options: [],
+        correctAnswer: currentQuestion.correctAnswer,
+        explanation: currentQuestion.explanation,
+        hints: currentQuestion.hints,
+        difficulty: currentQuestion.difficulty,
+        hops: currentQuestion.hops,
+        category: currentQuestion.category,
+        subcategory: "",
+        tags: []
+      };
+      
       // Update DrZero engine with result
-      drZeroEngine.recordAttempt(
-        currentQuestion.id,
-        currentQuestion.hops,
-        isCorrect,
-        timeSpent
-      );
+      drZeroEngine.recordAttempt(questionForEngine, isCorrect);
 
       // Update session stats
       setSessionStats(prev => ({
@@ -257,6 +267,7 @@ export default function Training() {
   };
 
   const state = drZeroEngine.getState();
+  const stats = drZeroEngine.getStats();
   const progress = (sessionStats.correctAnswers / Math.max(sessionStats.questionsAttempted, 1)) * 100;
 
   return (
@@ -301,7 +312,7 @@ export default function Training() {
                       
                       <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                         <Brain className="w-4 h-4" />
-                        <span>DrZero Adaptive Difficulty: {state.difficulty}</span>
+                        <span>DrZero Adaptive Difficulty: {state.currentDifficulty}</span>
                         <Badge variant="outline" className="ml-2">
                           {currentQuestion?.hops || 0}-hop reasoning
                         </Badge>
@@ -387,8 +398,10 @@ export default function Training() {
                             onClick={() => setVoiceInputEnabled(!voiceInputEnabled)}
                             variant={voiceInputEnabled ? "default" : "outline"}
                             size="sm"
+                            className="gap-2"
                           >
-                            {voiceInputEnabled ? "Disable" : "Enable"} Voice
+                            <Mic className="w-4 h-4" />
+                            {voiceInputEnabled ? "Disable Voice" : "Enable Voice"}
                           </Button>
                           
                           <VoiceInput 
@@ -510,11 +523,11 @@ export default function Training() {
                 <CardContent className="space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600 dark:text-gray-400">Current Difficulty</span>
-                    <Badge>{state.difficulty}</Badge>
+                    <Badge>{state.currentDifficulty}</Badge>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600 dark:text-gray-400">Performance</span>
-                    <span className="text-sm font-semibold">{state.performanceScore.toFixed(1)}%</span>
+                    <span className="text-sm font-semibold">{(state.performanceScore * 100).toFixed(0)}%</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600 dark:text-gray-400">Evolution Level</span>
@@ -522,14 +535,16 @@ export default function Training() {
                   </div>
                   
                   <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">Mastered Topics:</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">Mastered Hops:</p>
                     <div className="flex flex-wrap gap-1">
-                      {state.masteredTopics.length > 0 ? (
-                        state.masteredTopics.map((topic, idx) => (
-                          <Badge key={idx} variant="secondary" className="text-xs">
-                            {topic}
-                          </Badge>
-                        ))
+                      {Object.keys(state.masteryByHop).length > 0 ? (
+                        Object.entries(state.masteryByHop)
+                          .filter(([_, mastery]) => mastery > 0.7)
+                          .map(([hop, mastery]) => (
+                            <Badge key={hop} variant="secondary" className="text-xs">
+                              {hop}-hop ({(mastery * 100).toFixed(0)}%)
+                            </Badge>
+                          ))
                       ) : (
                         <span className="text-xs text-gray-400">None yet</span>
                       )}
