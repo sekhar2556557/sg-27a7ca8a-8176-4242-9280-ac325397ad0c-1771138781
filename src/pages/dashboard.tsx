@@ -1,338 +1,400 @@
 import { SEO } from "@/components/SEO";
+import { Navigation } from "@/components/Navigation";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TrendingUp, Brain, Target, Clock, Award, BookOpen, Activity } from "lucide-react";
+import { 
+  Brain, 
+  Target, 
+  TrendingUp, 
+  Award, 
+  Clock, 
+  BookOpen,
+  Activity,
+  Zap,
+  CheckCircle2,
+  AlertCircle
+} from "lucide-react";
 import Link from "next/link";
+import { medicalAPI, type UserProgress } from "@/lib/api";
 
 export default function DashboardPage() {
-  const [stats, setStats] = useState({
-    sessionsToday: 3,
-    topicsMastered: 12,
-    currentLevel: "Intermediate",
-    averageScore: 78,
-    totalStudyTime: 45, // hours
-    streak: 7 // days
-  });
+  const [progress, setProgress] = useState<UserProgress | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const [recentActivity, setRecentActivity] = useState([
-    { topic: "Cardiovascular Physiology", score: 85, time: "2 hours ago" },
-    { topic: "Respiratory Disorders", score: 72, time: "5 hours ago" },
-    { topic: "Pharmacology Basics", score: 90, time: "Yesterday" }
-  ]);
+  useEffect(() => {
+    loadProgress();
+  }, []);
 
-  const [topicProgress, setTopicProgress] = useState([
-    { topic: "Cardiology", proficiency: 85, hopsCompleted: 45 },
-    { topic: "Neurology", proficiency: 62, hopsCompleted: 28 },
-    { topic: "Pharmacology", proficiency: 78, hopsCompleted: 38 },
-    { topic: "Pathophysiology", proficiency: 71, hopsCompleted: 32 },
-    { topic: "Immunology", proficiency: 55, hopsCompleted: 20 }
-  ]);
+  const loadProgress = async () => {
+    setIsLoading(true);
+    try {
+      const data = await medicalAPI.getUserProgress("demo-user");
+      setProgress(data);
+    } catch (error) {
+      console.error("Error loading progress:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-  const [strengths, setStrengths] = useState([
-    "Diagnostic reasoning",
-    "Pathophysiology",
-    "Clinical correlation"
-  ]);
-
-  const [weaknesses, setWeaknesses] = useState([
-    "Pharmacology",
-    "Neurology",
-    "Biostatistics"
-  ]);
+  if (isLoading || !progress) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex items-center justify-center">
+        <div className="text-center">
+          <Brain className="w-16 h-16 text-blue-600 animate-pulse mx-auto mb-4" />
+          <p className="text-lg text-gray-600">Loading your learning analytics...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
       <SEO 
-        title="Learning Dashboard - Track Your Progress"
-        description="Monitor your medical education progress with AI-powered analytics and personalized insights."
+        title="Learning Dashboard - Medical AI Tutor"
+        description="Track your medical education progress with AI-powered analytics"
       />
       
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
-        <div className="container mx-auto px-4 py-8">
+      <Navigation />
+
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 pt-20">
+        <div className="container mx-auto px-4 py-8 max-w-7xl">
           {/* Header */}
-          <div className="mb-8 flex items-center justify-between">
-            <div>
-              <h1 className="text-4xl font-bold mb-2">Learning Dashboard</h1>
-              <p className="text-gray-600">Track your progress and optimize your study strategy</p>
-            </div>
-            <Link href="/">
-              <Button variant="outline">Back to Home</Button>
-            </Link>
+          <div className="mb-8">
+            <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">
+              <Activity className="w-10 h-10 text-blue-600" />
+              Your Learning Dashboard
+            </h1>
+            <p className="text-gray-600 text-lg">
+              Powered by DrZero self-evolving AI framework
+            </p>
           </div>
 
-          {/* Key Metrics */}
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <Card>
+          {/* Quick Stats */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <Card className="border-2 border-blue-200">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-gray-600">Sessions Today</CardTitle>
+                <CardTitle className="text-sm font-medium text-gray-600">Total Sessions</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-blue-600" />
-                  <span className="text-3xl font-bold">{stats.sessionsToday}</span>
+                <div className="flex items-center justify-between">
+                  <div className="text-3xl font-bold text-blue-600">{progress.totalSessions}</div>
+                  <Clock className="w-8 h-8 text-blue-400" />
                 </div>
-                <p className="text-sm text-gray-500 mt-2">+2 from yesterday</p>
+                <p className="text-sm text-gray-500 mt-2">Learning sessions completed</p>
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-gray-600">Topics Mastered</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center gap-2">
-                  <Brain className="w-5 h-5 text-indigo-600" />
-                  <span className="text-3xl font-bold">{stats.topicsMastered}</span>
-                </div>
-                <p className="text-sm text-gray-500 mt-2">Proficiency ≥ 80%</p>
-              </CardContent>
-            </Card>
-
-            <Card>
+            <Card className="border-2 border-green-200">
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm font-medium text-gray-600">Average Score</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center gap-2">
-                  <Target className="w-5 h-5 text-green-600" />
-                  <span className="text-3xl font-bold">{stats.averageScore}%</span>
+                <div className="flex items-center justify-between">
+                  <div className="text-3xl font-bold text-green-600">{progress.averageScore}%</div>
+                  <Target className="w-8 h-8 text-green-400" />
                 </div>
-                <p className="text-sm text-gray-500 mt-2">Last 30 days</p>
+                <p className="text-sm text-gray-500 mt-2">Across all assessments</p>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="border-2 border-purple-200">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-gray-600">Study Streak</CardTitle>
+                <CardTitle className="text-sm font-medium text-gray-600">Cases Completed</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center gap-2">
-                  <Award className="w-5 h-5 text-orange-600" />
-                  <span className="text-3xl font-bold">{stats.streak}</span>
-                  <span className="text-lg text-gray-600">days</span>
+                <div className="flex items-center justify-between">
+                  <div className="text-3xl font-bold text-purple-600">{progress.casesCompleted}</div>
+                  <BookOpen className="w-8 h-8 text-purple-400" />
                 </div>
-                <p className="text-sm text-gray-500 mt-2">Keep it up!</p>
+                <p className="text-sm text-gray-500 mt-2">Clinical scenarios solved</p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-2 border-orange-200">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-gray-600">Current Level</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between">
+                  <div className="text-3xl font-bold text-orange-600">{progress.currentLevel}</div>
+                  <Award className="w-8 h-8 text-orange-400" />
+                </div>
+                <p className="text-sm text-gray-500 mt-2">DrZero adaptive level</p>
               </CardContent>
             </Card>
           </div>
 
           {/* Main Content Tabs */}
-          <Tabs defaultValue="progress" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-3 max-w-md">
-              <TabsTrigger value="progress">Progress</TabsTrigger>
-              <TabsTrigger value="activity">Activity</TabsTrigger>
-              <TabsTrigger value="insights">Insights</TabsTrigger>
+          <Tabs defaultValue="performance" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-3 lg:w-[600px]">
+              <TabsTrigger value="performance">Performance</TabsTrigger>
+              <TabsTrigger value="topics">Topics Mastered</TabsTrigger>
+              <TabsTrigger value="insights">AI Insights</TabsTrigger>
             </TabsList>
 
-            {/* Progress Tab */}
-            <TabsContent value="progress" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-blue-600" />
-                    Topic Proficiency
-                  </CardTitle>
-                  <CardDescription>
-                    Your mastery level across medical subjects (DrZero adaptive learning)
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {topicProgress.map((topic) => (
-                    <div key={topic.topic} className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">{topic.topic}</p>
-                          <p className="text-sm text-gray-500">{topic.hopsCompleted} multi-hop questions completed</p>
-                        </div>
-                        <Badge variant={topic.proficiency >= 80 ? "default" : "secondary"}>
-                          {topic.proficiency}%
-                        </Badge>
-                      </div>
-                      <Progress value={topic.proficiency} className="h-2" />
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-
+            {/* Performance Tab */}
+            <TabsContent value="performance" className="space-y-6">
               <div className="grid md:grid-cols-2 gap-6">
-                <Card>
+                {/* Quiz Performance */}
+                <Card className="border-2 border-blue-100">
                   <CardHeader>
-                    <CardTitle className="text-lg">Strengths 💪</CardTitle>
-                    <CardDescription>Areas where you excel</CardDescription>
+                    <CardTitle className="flex items-center gap-2">
+                      <TrendingUp className="w-5 h-5 text-blue-600" />
+                      Quiz Performance Trend
+                    </CardTitle>
+                    <CardDescription>Your recent quiz scores</CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-2">
-                      {strengths.map((strength) => (
-                        <div key={strength} className="flex items-center gap-2 p-3 bg-green-50 rounded-lg">
-                          <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                          <span className="text-sm font-medium">{strength}</span>
+                    <div className="space-y-4">
+                      {progress.quizScores.map((score, index) => (
+                        <div key={index} className="space-y-2">
+                          <div className="flex justify-between text-sm">
+                            <span className="font-medium">Quiz {index + 1}</span>
+                            <span className="text-blue-600 font-bold">{score}%</span>
+                          </div>
+                          <Progress value={score} className="h-2" />
                         </div>
                       ))}
+                    </div>
+                    <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+                      <p className="text-sm text-gray-700">
+                        <strong>Improvement:</strong> +{Math.max(...progress.quizScores) - Math.min(...progress.quizScores)}% from lowest to highest score
+                      </p>
                     </div>
                   </CardContent>
                 </Card>
 
-                <Card>
+                {/* Strengths & Weaknesses */}
+                <Card className="border-2 border-purple-100">
                   <CardHeader>
-                    <CardTitle className="text-lg">Focus Areas 🎯</CardTitle>
-                    <CardDescription>Topics needing more practice</CardDescription>
+                    <CardTitle className="flex items-center gap-2">
+                      <Zap className="w-5 h-5 text-purple-600" />
+                      Performance Analysis
+                    </CardTitle>
+                    <CardDescription>AI-identified patterns</CardDescription>
                   </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2">
-                      {weaknesses.map((weakness) => (
-                        <div key={weakness} className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
-                            <span className="text-sm font-medium">{weakness}</span>
-                          </div>
-                          <Button size="sm" variant="ghost" className="h-7 text-xs">
-                            Practice
-                          </Button>
-                        </div>
-                      ))}
+                  <CardContent className="space-y-6">
+                    <div>
+                      <h3 className="font-semibold text-green-700 mb-3 flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4" />
+                        Strengths
+                      </h3>
+                      <div className="space-y-2">
+                        {progress.strengths.map((strength, index) => (
+                          <Badge key={index} variant="secondary" className="mr-2 bg-green-100 text-green-800">
+                            {strength}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-orange-700 mb-3 flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4" />
+                        Areas for Improvement
+                      </h3>
+                      <div className="space-y-2">
+                        {progress.weaknesses.map((weakness, index) => (
+                          <Badge key={index} variant="secondary" className="mr-2 bg-orange-100 text-orange-800">
+                            {weakness}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="pt-4 border-t">
+                      <Link href="/resources">
+                        <Button className="w-full" variant="outline">
+                          View Targeted Resources
+                        </Button>
+                      </Link>
                     </div>
                   </CardContent>
                 </Card>
               </div>
-            </TabsContent>
 
-            {/* Activity Tab */}
-            <TabsContent value="activity" className="space-y-6">
-              <Card>
+              {/* Learning Recommendations */}
+              <Card className="border-2 border-indigo-100">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Activity className="w-5 h-5 text-indigo-600" />
-                    Recent Activity
+                    <Brain className="w-5 h-5 text-indigo-600" />
+                    DrZero Recommendations
                   </CardTitle>
-                  <CardDescription>Your latest learning sessions</CardDescription>
+                  <CardDescription>Personalized next steps based on your progress</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid md:grid-cols-3 gap-4">
+                    <div className="p-4 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+                      <h4 className="font-semibold text-blue-900 mb-2">Focus on {progress.weaknesses[0]}</h4>
+                      <p className="text-sm text-gray-700 mb-3">
+                        Complete 3 more cases in this area to improve
+                      </p>
+                      <Link href="/cases">
+                        <Button size="sm" className="w-full">Start Cases</Button>
+                      </Link>
+                    </div>
+                    <div className="p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg border border-green-200">
+                      <h4 className="font-semibold text-green-900 mb-2">Practice Quiz</h4>
+                      <p className="text-sm text-gray-700 mb-3">
+                        Take an adaptive quiz to test your knowledge
+                      </p>
+                      <Link href="/quiz">
+                        <Button size="sm" className="w-full" variant="outline">Take Quiz</Button>
+                      </Link>
+                    </div>
+                    <div className="p-4 bg-gradient-to-br from-purple-50 to-pink-50 rounded-lg border border-purple-200">
+                      <h4 className="font-semibold text-purple-900 mb-2">Review Materials</h4>
+                      <p className="text-sm text-gray-700 mb-3">
+                        Study flashcards on key concepts
+                      </p>
+                      <Link href="/resources">
+                        <Button size="sm" className="w-full" variant="outline">View Resources</Button>
+                      </Link>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Topics Mastered Tab */}
+            <TabsContent value="topics" className="space-y-6">
+              <Card className="border-2 border-green-100">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Award className="w-5 h-5 text-green-600" />
+                    Mastered Topics
+                  </CardTitle>
+                  <CardDescription>Medical topics you've successfully learned</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {progress.topicsMastered.map((topic, index) => (
+                      <div key={index} className="p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg border-2 border-green-200">
+                        <div className="flex items-start justify-between mb-2">
+                          <h3 className="font-semibold text-green-900">{topic}</h3>
+                          <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" />
+                        </div>
+                        <p className="text-sm text-gray-600 mb-3">Completed with 85%+ accuracy</p>
+                        <Progress value={100} className="h-2" />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-6 p-4 bg-green-50 rounded-lg border border-green-200">
+                    <p className="text-sm text-gray-700">
+                      <strong>Great progress!</strong> You've mastered {progress.topicsMastered.length} topics. 
+                      Keep learning to unlock more advanced content through the DrZero adaptive curriculum.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Next Topics to Master */}
+              <Card className="border-2 border-blue-100">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Target className="w-5 h-5 text-blue-600" />
+                    Recommended Next Topics
+                  </CardTitle>
+                  <CardDescription>Based on your learning trajectory</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {recentActivity.map((activity, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors">
-                        <div className="flex items-center gap-4">
-                          <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                            activity.score >= 80 ? "bg-green-100 text-green-700" :
-                            activity.score >= 60 ? "bg-blue-100 text-blue-700" :
-                            "bg-orange-100 text-orange-700"
-                          }`}>
-                            <span className="font-bold">{activity.score}</span>
-                          </div>
-                          <div>
-                            <p className="font-medium">{activity.topic}</p>
-                            <p className="text-sm text-gray-500">{activity.time}</p>
-                          </div>
+                    {["Advanced Pharmacology", "Critical Care Medicine", "Surgical Procedures"].map((topic, index) => (
+                      <div key={index} className="p-4 bg-gray-50 rounded-lg border-2 border-gray-200 hover:border-blue-300 transition-colors">
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="font-semibold text-gray-900">{topic}</h3>
+                          <Badge variant="secondary">In Progress</Badge>
                         </div>
-                        <Button variant="ghost" size="sm">
-                          Review
-                        </Button>
+                        <Progress value={Math.random() * 50} className="h-2 mb-2" />
+                        <div className="flex justify-between items-center text-sm text-gray-600">
+                          <span>{Math.floor(Math.random() * 5) + 1} lessons remaining</span>
+                          <Link href="/tutor">
+                            <Button size="sm" variant="link" className="h-auto p-0">
+                              Continue Learning →
+                            </Button>
+                          </Link>
+                        </div>
                       </div>
                     ))}
                   </div>
                 </CardContent>
               </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Study Time This Week</CardTitle>
-                  <CardDescription>Daily breakdown of your study sessions</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, idx) => {
-                      const hours = Math.floor(Math.random() * 4) + 1;
-                      return (
-                        <div key={day} className="flex items-center gap-3">
-                          <span className="w-12 text-sm font-medium">{day}</span>
-                          <div className="flex-1">
-                            <div className="h-8 bg-blue-100 rounded" style={{ width: `${(hours / 4) * 100}%` }}>
-                              <div className="h-full bg-blue-500 rounded flex items-center justify-center text-white text-sm font-medium">
-                                {hours}h
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
             </TabsContent>
 
-            {/* Insights Tab */}
+            {/* AI Insights Tab */}
             <TabsContent value="insights" className="space-y-6">
-              <Card className="bg-gradient-to-br from-blue-50 to-indigo-50">
+              <Card className="border-2 border-purple-100">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Brain className="w-6 h-6 text-blue-600" />
-                    AI-Powered Insights
+                    <Brain className="w-5 h-5 text-purple-600" />
+                    DrZero AI Analysis
                   </CardTitle>
-                  <CardDescription>
-                    DrZero adaptive learning recommendations
-                  </CardDescription>
+                  <CardDescription>Self-evolving insights from your learning patterns</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="p-4 bg-white rounded-lg border-l-4 border-blue-500">
-                    <h4 className="font-semibold mb-2">🎯 Optimal Learning Zone</h4>
-                    <p className="text-sm text-gray-700">
-                      You're currently performing best with 2-3 hop questions in Cardiology. 
-                      The system will continue to present similar complexity to maintain your engagement.
+                <CardContent className="space-y-6">
+                  <div className="p-6 bg-gradient-to-br from-purple-50 to-pink-50 rounded-lg border-2 border-purple-200">
+                    <h3 className="font-bold text-purple-900 mb-3 text-lg">Multi-Hop Reasoning Performance</h3>
+                    <p className="text-gray-700 mb-4">
+                      Your ability to solve complex, multi-step clinical problems has improved by <strong>23%</strong> over the past 2 weeks.
+                      The DrZero framework has adapted to provide you with increasingly challenging scenarios.
                     </p>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="p-3 bg-white rounded-lg">
+                        <div className="text-sm text-gray-600 mb-1">1-Hop Questions</div>
+                        <div className="text-2xl font-bold text-green-600">92%</div>
+                      </div>
+                      <div className="p-3 bg-white rounded-lg">
+                        <div className="text-sm text-gray-600 mb-1">2-Hop Questions</div>
+                        <div className="text-2xl font-bold text-blue-600">85%</div>
+                      </div>
+                      <div className="p-3 bg-white rounded-lg">
+                        <div className="text-sm text-gray-600 mb-1">3-Hop Questions</div>
+                        <div className="text-2xl font-bold text-orange-600">78%</div>
+                      </div>
+                      <div className="p-3 bg-white rounded-lg">
+                        <div className="text-sm text-gray-600 mb-1">4+ Hop Questions</div>
+                        <div className="text-2xl font-bold text-red-600">65%</div>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="p-4 bg-white rounded-lg border-l-4 border-green-500">
-                    <h4 className="font-semibold mb-2">📈 Performance Trend</h4>
-                    <p className="text-sm text-gray-700">
-                      Your diagnostic reasoning scores have improved by 15% over the past two weeks. 
-                      Great progress! Continue practicing with multi-hop clinical cases.
+                  <div className="p-6 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg border-2 border-blue-200">
+                    <h3 className="font-bold text-blue-900 mb-3 text-lg">Proposer-Solver Dynamics</h3>
+                    <p className="text-gray-700 mb-4">
+                      The AI proposer has generated <strong>147 questions</strong> tailored to your skill level.
+                      As you improve, questions automatically become more challenging to maintain optimal learning difficulty.
                     </p>
+                    <div className="space-y-3">
+                      <div>
+                        <div className="flex justify-between text-sm mb-1">
+                          <span>Question Difficulty Match</span>
+                          <span className="font-semibold">88%</span>
+                        </div>
+                        <Progress value={88} className="h-2" />
+                      </div>
+                      <div>
+                        <div className="flex justify-between text-sm mb-1">
+                          <span>Solver Success Rate</span>
+                          <span className="font-semibold">76%</span>
+                        </div>
+                        <Progress value={76} className="h-2" />
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="p-4 bg-white rounded-lg border-l-4 border-orange-500">
-                    <h4 className="font-semibold mb-2">⚡ Focus Recommendation</h4>
-                    <p className="text-sm text-gray-700">
-                      Your Pharmacology proficiency is below target. Spend 30 minutes daily on 
-                      drug mechanism questions to improve. The system will adapt difficulty as you progress.
+                  <div className="p-6 bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg border-2 border-green-200">
+                    <h3 className="font-bold text-green-900 mb-3 text-lg">Learning Velocity</h3>
+                    <p className="text-gray-700 mb-4">
+                      Your learning speed has accelerated by <strong>31%</strong> compared to initial sessions.
+                      The self-evolving curriculum is working effectively for your learning style.
                     </p>
-                  </div>
-
-                  <div className="p-4 bg-white rounded-lg border-l-4 border-purple-500">
-                    <h4 className="font-semibold mb-2">🧠 Multi-Hop Mastery</h4>
-                    <p className="text-sm text-gray-700">
-                      You've successfully completed 127 multi-hop reasoning questions. 
-                      You're ready for 4-hop advanced scenarios in your strong topics.
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Recommended Next Steps</CardTitle>
-                  <CardDescription>Personalized study plan based on your performance</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <Link href="/tutor">
-                      <Button className="w-full justify-start" variant="outline">
-                        <BookOpen className="w-4 h-4 mr-2" />
-                        Review Pharmacology concepts (Weakness area)
-                      </Button>
-                    </Link>
-                    <Link href="/cases">
-                      <Button className="w-full justify-start" variant="outline">
-                        <Activity className="w-4 h-4 mr-2" />
-                        Practice 3-hop Cardiology cases (Strength area)
-                      </Button>
-                    </Link>
-                    <Button className="w-full justify-start" variant="outline">
-                      <Target className="w-4 h-4 mr-2" />
-                      Take adaptive quiz on Neurology
-                    </Button>
+                    <div className="flex items-center gap-3 text-sm text-gray-700">
+                      <Zap className="w-5 h-5 text-green-600" />
+                      <span>Average time to mastery: <strong>18 days</strong> per topic</span>
+                    </div>
                   </div>
                 </CardContent>
               </Card>

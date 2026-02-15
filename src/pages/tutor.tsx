@@ -1,4 +1,5 @@
 import { SEO } from "@/components/SEO";
+import { Navigation } from "@/components/Navigation";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -97,7 +98,9 @@ export default function TutorPage() {
         description="Chat with your AI medical tutor for personalized learning, case discussions, and exam preparation powered by DrZero framework."
       />
       
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
+      <Navigation />
+
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 pt-20">
         <div className="container mx-auto px-4 py-8 max-w-7xl">
           {/* Header */}
           <div className="mb-6 flex items-center justify-between">
