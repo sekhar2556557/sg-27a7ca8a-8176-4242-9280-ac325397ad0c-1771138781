@@ -1,249 +1,48 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Volume2, VolumeX, Mic, MicOff, Play, Pause } from "lucide-react";
+import { Volume2, VolumeX, Mic, MicOff } from "lucide-react";
 
-export interface AICharacterProps {
-  message: string;
-  emotion?: "neutral" | "happy" | "thinking" | "encouraging" | "concerned";
-  isSpeaking?: boolean;
-  onSpeechComplete?: () => void;
+interface AICharacterProps {
+  message?: string;
+  onVoiceInput?: (text: string) => void;
+  emotion?: "neutral" | "happy" | "thinking" | "encouraging" | "explaining";
 }
 
-export function AICharacter({ message, emotion = "neutral", isSpeaking = false, onSpeechComplete }: AICharacterProps) {
-  const [isVoiceEnabled, setIsVoiceEnabled] = useState(true);
-  const [currentEmotion, setCurrentEmotion] = useState(emotion);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
-
-  useEffect(() => {
-    setCurrentEmotion(emotion);
-  }, [emotion]);
-
-  useEffect(() => {
-    if (isSpeaking && isVoiceEnabled && message && 'speechSynthesis' in window) {
-      // Cancel any ongoing speech
-      window.speechSynthesis.cancel();
-
-      const utterance = new SpeechSynthesisUtterance(message);
-      utterance.rate = 0.9;
-      utterance.pitch = 1.1;
-      utterance.volume = 1;
-
-      // Try to use a more natural voice
-      const voices = window.speechSynthesis.getVoices();
-      const preferredVoice = voices.find(voice => 
-        voice.name.includes('Google') || 
-        voice.name.includes('Microsoft') ||
-        voice.lang.startsWith('en')
-      );
-      if (preferredVoice) {
-        utterance.voice = preferredVoice;
-      }
-
-      utterance.onend = () => {
-        if (onSpeechComplete) onSpeechComplete();
-      };
-
-      utteranceRef.current = utterance;
-      window.speechSynthesis.speak(utterance);
-
-      return () => {
-        window.speechSynthesis.cancel();
-      };
-    }
-  }, [isSpeaking, message, isVoiceEnabled, onSpeechComplete]);
-
-  const toggleVoice = () => {
-    if (isVoiceEnabled) {
-      window.speechSynthesis.cancel();
-    }
-    setIsVoiceEnabled(!isVoiceEnabled);
-  };
-
-  const getCharacterSVG = () => {
-    const baseColor = "#3b82f6";
-    const accentColor = "#60a5fa";
-    
-    return (
-      <svg viewBox="0 0 200 200" className="w-full h-full">
-        {/* Character body */}
-        <circle cx="100" cy="100" r="80" fill={baseColor} opacity="0.9">
-          {isSpeaking && (
-            <animate
-              attributeName="r"
-              values="80;85;80"
-              dur="1s"
-              repeatCount="indefinite"
-            />
-          )}
-        </circle>
-        
-        {/* Face */}
-        <circle cx="100" cy="90" r="50" fill="white" opacity="0.95" />
-        
-        {/* Eyes */}
-        {currentEmotion === "thinking" ? (
-          <>
-            <line x1="80" y1="80" x2="88" y2="85" stroke={baseColor} strokeWidth="3" strokeLinecap="round" />
-            <line x1="88" y1="80" x2="80" y2="85" stroke={baseColor} strokeWidth="3" strokeLinecap="round" />
-            <line x1="112" y1="80" x2="120" y2="85" stroke={baseColor} strokeWidth="3" strokeLinecap="round" />
-            <line x1="120" y1="80" x2="112" y2="85" stroke={baseColor} strokeWidth="3" strokeLinecap="round" />
-          </>
-        ) : (
-          <>
-            <circle cx="85" cy="82" r="6" fill={baseColor}>
-              {isSpeaking && (
-                <animate
-                  attributeName="r"
-                  values="6;4;6"
-                  dur="0.5s"
-                  repeatCount="indefinite"
-                />
-              )}
-            </circle>
-            <circle cx="115" cy="82" r="6" fill={baseColor}>
-              {isSpeaking && (
-                <animate
-                  attributeName="r"
-                  values="6;4;6"
-                  dur="0.5s"
-                  repeatCount="indefinite"
-                />
-              )}
-            </circle>
-          </>
-        )}
-        
-        {/* Mouth based on emotion */}
-        {currentEmotion === "happy" && (
-          <path
-            d="M 80 100 Q 100 115 120 100"
-            stroke={baseColor}
-            strokeWidth="3"
-            fill="none"
-            strokeLinecap="round"
-          />
-        )}
-        {currentEmotion === "neutral" && (
-          <line x1="85" y1="105" x2="115" y2="105" stroke={baseColor} strokeWidth="3" strokeLinecap="round" />
-        )}
-        {currentEmotion === "thinking" && (
-          <circle cx="100" cy="105" r="3" fill={baseColor} />
-        )}
-        {currentEmotion === "encouraging" && (
-          <path
-            d="M 80 105 Q 100 120 120 105"
-            stroke={baseColor}
-            strokeWidth="3"
-            fill="none"
-            strokeLinecap="round"
-          />
-        )}
-        {currentEmotion === "concerned" && (
-          <path
-            d="M 80 110 Q 100 100 120 110"
-            stroke={baseColor}
-            strokeWidth="3"
-            fill="none"
-            strokeLinecap="round"
-          />
-        )}
-        
-        {/* Speaking indicator */}
-        {isSpeaking && (
-          <g>
-            <circle cx="140" cy="70" r="3" fill={accentColor}>
-              <animate attributeName="opacity" values="1;0.3;1" dur="0.6s" repeatCount="indefinite" />
-            </circle>
-            <circle cx="150" cy="70" r="3" fill={accentColor}>
-              <animate attributeName="opacity" values="0.3;1;0.3" dur="0.6s" repeatCount="indefinite" />
-            </circle>
-            <circle cx="160" cy="70" r="3" fill={accentColor}>
-              <animate attributeName="opacity" values="1;0.3;1" dur="0.6s" repeatCount="indefinite" />
-            </circle>
-          </g>
-        )}
-        
-        {/* Medical symbol */}
-        <g transform="translate(100, 140)">
-          <rect x="-3" y="-12" width="6" height="24" fill="white" />
-          <rect x="-12" y="-3" width="24" height="6" fill="white" />
-        </g>
-      </svg>
-    );
-  };
-
-  return (
-    <div className="flex flex-col items-center space-y-4">
-      <div className="relative">
-        <div className="w-48 h-48">
-          {getCharacterSVG()}
-        </div>
-        
-        {/* Voice control button */}
-        <Button
-          size="sm"
-          variant="outline"
-          className="absolute -bottom-2 -right-2 rounded-full w-10 h-10 p-0"
-          onClick={toggleVoice}
-        >
-          {isVoiceEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-        </Button>
-      </div>
-      
-      {/* Character name */}
-      <div className="text-center">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Dr. AI Mentor</h3>
-        <p className="text-sm text-gray-600 dark:text-gray-400">Your Medical Learning Guide</p>
-      </div>
-    </div>
-  );
-}
-
-export interface VoiceInputProps {
-  onTranscript: (text: string) => void;
-  isActive?: boolean;
-}
-
-export function VoiceInput({ onTranscript, isActive = false }: VoiceInputProps) {
+export function AICharacter({ message, onVoiceInput, emotion = "neutral" }: AICharacterProps) {
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState("");
+  const [lipSyncPhase, setLipSyncPhase] = useState(0);
+  const [blinkState, setBlinkState] = useState(false);
+  const [headTilt, setHeadTilt] = useState(0);
+  
+  const speechSynthesisRef = useRef<SpeechSynthesisUtterance | null>(null);
   const recognitionRef = useRef<any>(null);
+  const lipSyncIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const blinkIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Initialize speech recognition
   useEffect(() => {
-    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-      const SpeechRecognition = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
+    if (typeof window !== 'undefined' && 'webkitSpeechRecognition' in window) {
+      const SpeechRecognition = (window as any).webkitSpeechRecognition;
       recognitionRef.current = new SpeechRecognition();
       recognitionRef.current.continuous = true;
       recognitionRef.current.interimResults = true;
 
       recognitionRef.current.onresult = (event: any) => {
-        let interimTranscript = '';
-        let finalTranscript = '';
+        const current = event.resultIndex;
+        const transcriptText = event.results[current][0].transcript;
+        setTranscript(transcriptText);
 
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalTranscript += transcript + ' ';
-          } else {
-            interimTranscript += transcript;
-          }
-        }
-
-        setTranscript(finalTranscript || interimTranscript);
-        
-        if (finalTranscript) {
-          onTranscript(finalTranscript.trim());
+        if (event.results[current].isFinal) {
+          onVoiceInput?.(transcriptText);
           setTranscript("");
         }
       };
 
       recognitionRef.current.onerror = (event: any) => {
-        console.error('Speech recognition error:', event.error);
-        setIsListening(false);
-      };
-
-      recognitionRef.current.onend = () => {
+        console.error("Speech recognition error:", event.error);
         setIsListening(false);
       };
     }
@@ -253,36 +52,352 @@ export function VoiceInput({ onTranscript, isActive = false }: VoiceInputProps) 
         recognitionRef.current.stop();
       }
     };
-  }, [onTranscript]);
+  }, [onVoiceInput]);
+
+  // Natural blinking animation
+  useEffect(() => {
+    const blink = () => {
+      setBlinkState(true);
+      setTimeout(() => setBlinkState(false), 150);
+    };
+
+    blinkIntervalRef.current = setInterval(() => {
+      if (Math.random() > 0.7) {
+        blink();
+      }
+    }, 3000);
+
+    return () => {
+      if (blinkIntervalRef.current) {
+        clearInterval(blinkIntervalRef.current);
+      }
+    };
+  }, []);
+
+  // Subtle head movements
+  useEffect(() => {
+    const moveHead = () => {
+      setHeadTilt(Math.sin(Date.now() / 2000) * 2);
+    };
+
+    const interval = setInterval(moveHead, 50);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Speak message with lip sync
+  useEffect(() => {
+    if (message && voiceEnabled) {
+      speakMessage(message);
+    }
+  }, [message, voiceEnabled]);
+
+  const speakMessage = (text: string) => {
+    if ('speechSynthesis' in window) {
+      // Cancel any ongoing speech
+      window.speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      
+      // Select a natural female voice
+      const voices = window.speechSynthesis.getVoices();
+      const femaleVoice = voices.find(voice => 
+        voice.name.includes('Female') || 
+        voice.name.includes('Samantha') ||
+        voice.name.includes('Victoria') ||
+        voice.name.includes('Karen') ||
+        voice.name.includes('Zira') ||
+        (voice.name.includes('Google') && voice.name.includes('US'))
+      ) || voices.find(voice => voice.lang.startsWith('en'));
+
+      if (femaleVoice) {
+        utterance.voice = femaleVoice;
+      }
+
+      utterance.rate = 0.95;
+      utterance.pitch = 1.2;
+      utterance.volume = 1.0;
+
+      utterance.onstart = () => {
+        setIsSpeaking(true);
+        startLipSync();
+      };
+
+      utterance.onend = () => {
+        setIsSpeaking(false);
+        stopLipSync();
+      };
+
+      speechSynthesisRef.current = utterance;
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
+  const startLipSync = () => {
+    lipSyncIntervalRef.current = setInterval(() => {
+      setLipSyncPhase(prev => (prev + 1) % 8);
+    }, 100);
+  };
+
+  const stopLipSync = () => {
+    if (lipSyncIntervalRef.current) {
+      clearInterval(lipSyncIntervalRef.current);
+      setLipSyncPhase(0);
+    }
+  };
+
+  const toggleVoice = () => {
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      stopLipSync();
+      setIsSpeaking(false);
+    }
+    setVoiceEnabled(!voiceEnabled);
+  };
 
   const toggleListening = () => {
-    if (!recognitionRef.current) {
-      alert('Speech recognition is not supported in your browser. Please use Chrome or Edge.');
-      return;
-    }
-
     if (isListening) {
-      recognitionRef.current.stop();
+      recognitionRef.current?.stop();
       setIsListening(false);
     } else {
-      recognitionRef.current.start();
+      recognitionRef.current?.start();
       setIsListening(true);
     }
   };
 
-  if (!isActive) return null;
+  // Get mouth shape based on lip sync phase
+  const getMouthPath = () => {
+    if (!isSpeaking) {
+      return "M 40 55 Q 50 58 60 55"; // Closed mouth
+    }
+    
+    const shapes = [
+      "M 40 55 Q 50 60 60 55", // Open
+      "M 40 55 Q 50 62 60 55", // More open
+      "M 40 55 Q 50 58 60 55", // Closing
+      "M 40 55 Q 50 56 60 55", // Almost closed
+      "M 40 55 Q 50 60 60 55", // Open again
+      "M 40 55 Q 50 63 60 55", // Wide open
+      "M 40 55 Q 50 59 60 55", // Medium
+      "M 40 55 Q 50 56 60 55", // Closing
+    ];
+    
+    return shapes[lipSyncPhase];
+  };
+
+  // Get eye state based on emotion and blinking
+  const getEyeState = () => {
+    if (blinkState) {
+      return { leftY: 35, rightY: 35, height: 2 };
+    }
+    
+    switch (emotion) {
+      case "happy":
+        return { leftY: 34, rightY: 34, height: 8 };
+      case "thinking":
+        return { leftY: 33, rightY: 35, height: 6 };
+      case "encouraging":
+        return { leftY: 33, rightY: 33, height: 9 };
+      default:
+        return { leftY: 34, rightY: 34, height: 7 };
+    }
+  };
+
+  const eyeState = getEyeState();
 
   return (
-    <div className="flex items-center space-x-2">
-      <Button
-        onClick={toggleListening}
-        variant={isListening ? "destructive" : "outline"}
-        size="sm"
-        className="gap-2"
-      >
-        {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-        {isListening ? "Stop" : "Speak"}
-      </Button>
+    <div className="flex flex-col items-center space-y-4">
+      {/* Realistic Human Avatar */}
+      <div className="relative">
+        <svg
+          width="200"
+          height="280"
+          viewBox="0 0 100 140"
+          className="drop-shadow-2xl"
+          style={{ transform: `rotate(${headTilt}deg)` }}
+        >
+          {/* Background glow */}
+          <defs>
+            <radialGradient id="glow" cx="50%" cy="40%">
+              <stop offset="0%" stopColor="#60A5FA" stopOpacity="0.3" />
+              <stop offset="100%" stopColor="#60A5FA" stopOpacity="0" />
+            </radialGradient>
+            
+            <linearGradient id="skinTone" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#FFD4B2" />
+              <stop offset="100%" stopColor="#FFCBA4" />
+            </linearGradient>
+            
+            <linearGradient id="hairShine" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#4A3728" />
+              <stop offset="50%" stopColor="#3D2817" />
+              <stop offset="100%" stopColor="#2A1810" />
+            </linearGradient>
+
+            <filter id="shadow">
+              <feDropShadow dx="0" dy="2" stdDeviation="2" floodOpacity="0.3"/>
+            </filter>
+          </defs>
+
+          {isSpeaking && (
+            <circle cx="50" cy="50" r="45" fill="url(#glow)" className="animate-pulse" />
+          )}
+
+          {/* Neck and shoulders */}
+          <path
+            d="M 35 85 L 30 110 L 20 130 L 80 130 L 70 110 L 65 85 Z"
+            fill="#E8E8E8"
+            filter="url(#shadow)"
+          />
+
+          {/* Lab coat collar */}
+          <path
+            d="M 30 90 L 28 100 L 32 105 L 50 95 L 68 105 L 72 100 L 70 90 Z"
+            fill="white"
+            stroke="#D1D1D1"
+            strokeWidth="0.5"
+          />
+
+          {/* Stethoscope */}
+          <circle cx="38" cy="115" r="3" fill="#2563EB" stroke="#1E40AF" strokeWidth="1" />
+          <path
+            d="M 38 112 Q 35 105 35 95"
+            stroke="#2563EB"
+            strokeWidth="1.5"
+            fill="none"
+          />
+
+          {/* Hair - long and professional */}
+          <ellipse cx="50" cy="25" rx="28" ry="32" fill="url(#hairShine)" />
+          <path
+            d="M 25 30 Q 20 50 22 70 L 28 72 Q 26 50 28 35 Z"
+            fill="url(#hairShine)"
+          />
+          <path
+            d="M 75 30 Q 80 50 78 70 L 72 72 Q 74 50 72 35 Z"
+            fill="url(#hairShine)"
+          />
+
+          {/* Face */}
+          <ellipse cx="50" cy="50" rx="22" ry="26" fill="url(#skinTone)" filter="url(#shadow)" />
+
+          {/* Ears */}
+          <ellipse cx="28" cy="50" rx="4" ry="6" fill="#FFCBA4" />
+          <ellipse cx="72" cy="50" rx="4" ry="6" fill="#FFCBA4" />
+
+          {/* Eyebrows */}
+          <path
+            d={emotion === "thinking" ? "M 35 32 Q 38 30 42 31" : "M 35 32 Q 38 31 42 32"}
+            stroke="#3D2817"
+            strokeWidth="2"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path
+            d={emotion === "thinking" ? "M 58 31 Q 62 30 65 32" : "M 58 32 Q 62 31 65 32"}
+            stroke="#3D2817"
+            strokeWidth="2"
+            fill="none"
+            strokeLinecap="round"
+          />
+
+          {/* Eyes with realistic details */}
+          <ellipse 
+            cx="38" 
+            cy={eyeState.leftY} 
+            rx="5" 
+            ry={eyeState.height} 
+            fill="white" 
+          />
+          <circle cx="38" cy="36" r="3" fill="#4A3728" />
+          <circle cx="39" cy="35" r="1.5" fill="black" />
+          <circle cx="39.5" cy="34.5" r="0.7" fill="white" />
+
+          <ellipse 
+            cx="62" 
+            cy={eyeState.rightY} 
+            rx="5" 
+            ry={eyeState.height} 
+            fill="white" 
+          />
+          <circle cx="62" cy="36" r="3" fill="#4A3728" />
+          <circle cx="63" cy="35" r="1.5" fill="black" />
+          <circle cx="63.5" cy="34.5" r="0.7" fill="white" />
+
+          {/* Nose */}
+          <path
+            d="M 50 45 L 48 50 M 50 45 L 52 50"
+            stroke="#FFCBA4"
+            strokeWidth="1"
+            fill="none"
+            opacity="0.6"
+          />
+
+          {/* Mouth with lip sync */}
+          <path
+            d={getMouthPath()}
+            stroke="#C97B7B"
+            strokeWidth="2"
+            fill={isSpeaking && lipSyncPhase > 3 ? "#FFE5E5" : "none"}
+            strokeLinecap="round"
+          />
+
+          {/* Smile lines when happy */}
+          {emotion === "happy" && (
+            <>
+              <path d="M 36 56 Q 38 58 40 56" stroke="#FFD4B2" strokeWidth="0.5" fill="none" opacity="0.5" />
+              <path d="M 60 56 Q 62 58 64 56" stroke="#FFD4B2" strokeWidth="0.5" fill="none" opacity="0.5" />
+            </>
+          )}
+
+          {/* Cheek blush when encouraging */}
+          {emotion === "encouraging" && (
+            <>
+              <ellipse cx="33" cy="52" rx="6" ry="4" fill="#FFB3BA" opacity="0.3" />
+              <ellipse cx="67" cy="52" rx="6" ry="4" fill="#FFB3BA" opacity="0.3" />
+            </>
+          )}
+
+          {/* Name tag */}
+          <rect x="40" y="100" width="20" height="8" rx="1" fill="white" stroke="#2563EB" strokeWidth="0.5" />
+          <text x="50" y="105" fontSize="3" fill="#2563EB" textAnchor="middle" fontWeight="bold">
+            Dr. AI
+          </text>
+        </svg>
+
+        {/* Speaking indicator */}
+        {isSpeaking && (
+          <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 flex space-x-1">
+            <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+            <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+            <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+          </div>
+        )}
+      </div>
+
+      {/* Controls */}
+      <div className="flex space-x-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={toggleVoice}
+          className={voiceEnabled ? "bg-blue-50 dark:bg-blue-950" : ""}
+        >
+          {voiceEnabled ? <Volume2 className="h-4 w-4 mr-1" /> : <VolumeX className="h-4 w-4 mr-1" />}
+          {voiceEnabled ? "Voice On" : "Voice Off"}
+        </Button>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={toggleListening}
+          className={isListening ? "bg-red-50 dark:bg-red-950 animate-pulse" : ""}
+        >
+          {isListening ? <Mic className="h-4 w-4 mr-1" /> : <MicOff className="h-4 w-4 mr-1" />}
+          {isListening ? "Listening..." : "Enable Voice"}
+        </Button>
+      </div>
+
+      {/* Transcript display */}
       {transcript && (
         <span className="text-sm text-gray-600 dark:text-gray-400 italic">
           {transcript}
