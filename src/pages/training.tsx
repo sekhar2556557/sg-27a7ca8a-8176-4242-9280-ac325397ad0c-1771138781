@@ -15,6 +15,7 @@ import { Brain, Target, Clock, RotateCcw, Play, Lightbulb, Send, Sparkles, Trend
 export default function TrainingPage() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [userId, setUserId] = useState<string>("demo-user");
   const [currentQuestion, setCurrentQuestion] = useState<string>("");
   const [userAnswer, setUserAnswer] = useState("");
   const [feedback, setFeedback] = useState<string>("");
@@ -36,6 +37,29 @@ export default function TrainingPage() {
   });
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const loadInitialData = async (uid: string) => {
+    try {
+      await Promise.all([
+        loadStats(),
+        loadKnowledgeState(),
+        loadCurriculum()
+      ]);
+    } catch (error) {
+      console.error("Failed to load initial data:", error);
+    }
+  };
+
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    const storedUserId = localStorage.getItem("user_id");
+    
+    // Use stored user ID or fallback to a default for demo
+    const effectiveUserId = storedUserId || "demo-user";
+    setUserId(effectiveUserId);
+    
+    loadInitialData(effectiveUserId);
+  }, []);
+
   useEffect(() => {
     if (isSessionActive) {
       timerRef.current = setInterval(() => {
@@ -46,12 +70,6 @@ export default function TrainingPage() {
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [isSessionActive]);
-
-  useEffect(() => {
-    loadStats();
-    loadKnowledgeState();
-    loadCurriculum();
-  }, []);
 
   const loadStats = async () => {
     try {
